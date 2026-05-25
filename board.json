@@ -1,0 +1,55 @@
+{
+  "name": "Classic Candy Land",
+  "totalSpaces": 135,
+  "endPosition": 134,
+  "colors": ["red", "purple", "yellow", "blue", "orange", "green"],
+  "specialLocations": [
+    {
+      "id": "plumpy",
+      "position": 8,
+      "label": "Mr. Plumpy",
+      "emoji": "🍇",
+      "description": "Oops! Jump back to Mr. Plumpy's garden."
+    },
+    {
+      "id": "mint",
+      "position": 21,
+      "label": "Mr. Mint",
+      "emoji": "🍬",
+      "description": "Dash to the peppermint forest!"
+    },
+    {
+      "id": "jolly",
+      "position": 43,
+      "label": "Jolly",
+      "emoji": "🍭",
+      "description": "Skip to the lollipop woods!"
+    },
+    {
+      "id": "lolly",
+      "position": 57,
+      "label": "Princess Lolly",
+      "emoji": "🍡",
+      "description": "Hop to the lollipop palace!"
+    },
+    {
+      "id": "gramma",
+      "position": 76,
+      "label": "Gramma Nutt",
+      "emoji": "🥜",
+      "description": "Run to the peanut brittle house!"
+    },
+    {
+      "id": "frostine",
+      "position": 105,
+      "label": "Queen Frostine",
+      "emoji": "❄️",
+      "description": "Glide all the way to the ice cream sea!"
+    }
+  ],
+  "licoricePositions": [11, 51, 90],
+  "cardCounts": {
+    "singlePerColor": 6,
+    "doublePerColor": 3
+  }
+}
