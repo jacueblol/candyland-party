@@ -1,3 +1,14 @@
+const fs = require('fs');
+const crypto = require('crypto');
+
+if (!fs.existsSync('.env')) {
+  const generated = crypto.randomBytes(10).toString('hex');
+  fs.writeFileSync('.env', `ADMIN_PASSWORD=${generated}\nPORT=3000\n`);
+  console.log(`\n🔑  No .env found — created one with a generated password: ${generated}`);
+  console.log(`    You can change it anytime by editing .env\n`);
+}
+
+require('dotenv').config();
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
@@ -9,7 +20,11 @@ const app = express();
 const httpServer = http.createServer(app);
 const io = new Server(httpServer, { cors: { origin: '*' } });
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'candyland2024';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+if (!ADMIN_PASSWORD) {
+  console.error('ERROR: ADMIN_PASSWORD environment variable is required');
+  process.exit(1);
+}
 const PORT = process.env.PORT || 3000;
 
 // ─── Board Generation ─────────────────────────────────────────────────────────
@@ -72,7 +87,14 @@ let gameState = {
   deckIndex: 0,
   currentPlayerIndex: 0,
   winner: null,
+  log: [],
 };
+
+function addLog(message) {
+  const time = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  gameState.log.unshift({ time, message });
+  if (gameState.log.length > 200) gameState.log.length = 200;
+}
 
 // ─── Player Utils ─────────────────────────────────────────────────────────────
 function normalizeName(name) {
@@ -142,6 +164,7 @@ function broadcast() {
     winner: gameState.winner,
     deckRemaining: gameState.deck.length - gameState.deckIndex,
     board: boardMeta(),
+    log: gameState.log,
   });
 }
 
@@ -156,6 +179,7 @@ io.on('connection', socket => {
     winner: gameState.winner,
     deckRemaining: gameState.deck.length - gameState.deckIndex,
     board: boardMeta(),
+    log: gameState.log,
   });
 
   // ── Join ──
@@ -170,6 +194,7 @@ io.on('connection', socket => {
       existing.socketId = socket.id;
       existing.id = socket.id;
       existing.connected = true;
+      addLog(`🔄 ${existing.name} reconnected`);
       socket.emit('joined', { player: existing, reconnected: true });
       broadcast();
       return;
@@ -197,6 +222,7 @@ io.on('connection', socket => {
     };
 
     gameState.players.push(player);
+    addLog(`${player.avatar} ${player.name} joined`);
     socket.emit('joined', { player, reconnected: false });
     broadcast();
   });
@@ -220,6 +246,7 @@ io.on('connection', socket => {
     if (player.skipNextTurn) {
       player.skipNextTurn = false;
       player.lastCard = { type: 'skip', label: 'Stuck on Licorice! Skip your turn.' };
+      addLog(`🍫 ${player.name} is stuck on licorice — skips their turn`);
       if (gameState.mode === 'online')
         gameState.currentPlayerIndex = (gameState.currentPlayerIndex + 1) % gameState.players.length;
       broadcast();
@@ -231,11 +258,20 @@ io.on('connection', socket => {
     player.position = newPos;
     player.lastCard = card;
 
-    if (config.licoricePositions.includes(newPos)) player.skipNextTurn = true;
+    const cardDesc = card.type === 'location'
+      ? `${card.emoji} ${card.label}`
+      : `${card.type === 'double' ? 'double ' : ''}${card.color}`;
+    addLog(`${player.avatar} ${player.name} drew ${cardDesc} → space ${newPos}`);
+
+    if (config.licoricePositions.includes(newPos)) {
+      player.skipNextTurn = true;
+      addLog(`🍫 ${player.name} landed on licorice!`);
+    }
 
     if (newPos >= config.endPosition) {
       gameState.status = 'ended';
       gameState.winner = player.id;
+      addLog(`🏆 ${player.name} wins! Reached Candy Castle! 🏰`);
     } else if (gameState.mode === 'online') {
       gameState.currentPlayerIndex = (gameState.currentPlayerIndex + 1) % gameState.players.length;
     }
@@ -259,11 +295,13 @@ io.on('connection', socket => {
     gameState.status = 'playing';
     gameState.mode = mode || gameState.mode || 'online';
     gameState.currentPlayerIndex = 0;
+    addLog(`▶ Game started`);
     broadcast();
   });
 
   socket.on('admin_reset', () => {
     if (!socket.rooms.has('admin')) return;
+    addLog('🔄 Board reset');
     gameState = {
       mode: null,
       status: 'lobby',
@@ -272,6 +310,7 @@ io.on('connection', socket => {
       deckIndex: 0,
       currentPlayerIndex: 0,
       winner: null,
+      log: gameState.log,
     };
     broadcast();
   });
@@ -286,12 +325,15 @@ io.on('connection', socket => {
       deckIndex: 0,
       currentPlayerIndex: 0,
       winner: null,
+      log: [],
     };
     broadcast();
   });
 
   socket.on('admin_kick', ({ playerId }) => {
     if (!socket.rooms.has('admin')) return;
+    const kicked = gameState.players.find(p => p.id === playerId);
+    if (kicked) addLog(`👢 ${kicked.name} was kicked`);
     gameState.players = gameState.players.filter(p => p.id !== playerId);
     if (gameState.currentPlayerIndex >= gameState.players.length)
       gameState.currentPlayerIndex = 0;
@@ -301,7 +343,10 @@ io.on('connection', socket => {
   socket.on('admin_move_player', ({ playerId, position }) => {
     if (!socket.rooms.has('admin')) return;
     const p = gameState.players.find(pl => pl.id === playerId);
-    if (p) p.position = Math.max(0, Math.min(Number(position), config.endPosition));
+    if (p) {
+      p.position = Math.max(0, Math.min(Number(position), config.endPosition));
+      addLog(`📍 Admin moved ${p.name} to space ${p.position}`);
+    }
     broadcast();
   });
 
@@ -313,6 +358,7 @@ io.on('connection', socket => {
 
   socket.on('admin_add_player', ({ name }) => {
     if (!socket.rooms.has('admin') || !name) return;
+    addLog(`➕ ${name.trim()} added by admin`);
     const idx = gameState.players.length;
     gameState.players.push({
       id: 'admin-added-' + Date.now(),
@@ -358,5 +404,5 @@ httpServer.listen(PORT, '0.0.0.0', () => {
   console.log(`   Local:   http://localhost:${PORT}`);
   console.log(`   Network: http://${localIp}:${PORT}  ← scan this as a QR code!\n`);
   console.log(`   Admin password: ${ADMIN_PASSWORD}`);
-  console.log(`   (Set env ADMIN_PASSWORD=yourpassword to change)\n`);
+  console.log(`   (Change it in .env)\n`);
 });

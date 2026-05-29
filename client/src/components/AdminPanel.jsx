@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react';
+import Board from './Board.jsx';
 
 export default function AdminPanel({ gameState, socket, authed, onAuth, error, onBack }) {
   const [password, setPassword] = useState('');
   const [qrSrc, setQrSrc] = useState('');
   const [moveTarget, setMoveTarget] = useState({});
   const [newPlayerName, setNewPlayerName] = useState('');
-  const [selectedMode, setSelectedMode] = useState('physical');
+  // MODE SELECTION disabled — hardcoded to 'online' until game format is decided.
+  // To re-enable: restore useState('physical') and uncomment the mode-toggle block below.
+  const selectedMode = 'online';
 
   // Generate QR code using qrserver API fallback or qrcode library
   useEffect(() => {
@@ -105,6 +108,9 @@ export default function AdminPanel({ gameState, socket, authed, onAuth, error, o
 
         {status === 'lobby' || status === 'ended' ? (
           <>
+            {/* MODE TOGGLE — disabled until game format is decided.
+                To re-enable: change selectedMode back to useState('physical') above,
+                and uncomment this block.
             <div className="mode-toggle">
               <button className={`mode-btn ${selectedMode === 'physical' ? 'active' : ''}`} onClick={() => setSelectedMode('physical')}>
                 🏠 Physical
@@ -113,6 +119,7 @@ export default function AdminPanel({ gameState, socket, authed, onAuth, error, o
                 📱 Online
               </button>
             </div>
+            */}
             <button
               className="btn btn-primary"
               onClick={() => emit('admin_start_game', { mode: selectedMode })}
@@ -221,10 +228,35 @@ export default function AdminPanel({ gameState, socket, authed, onAuth, error, o
         </div>
       </div>
 
+      {/* Board view */}
+      <div className="gap-8">
+        <div className="section-label">Board</div>
+        <Board players={players} board={gameState?.board} />
+      </div>
+
+      {/* Game log */}
+      <div className="gap-8">
+        <div className="section-label">Game Log</div>
+        {(!gameState?.log || gameState.log.length === 0) ? (
+          <div className="card-sm" style={{ color: 'var(--muted)', textAlign: 'center' }}>No activity yet</div>
+        ) : (
+          <div style={{ maxHeight: 220, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 3 }}>
+            {gameState.log.map((entry, i) => (
+              <div key={i} style={{
+                fontSize: '0.8rem', display: 'flex', gap: 8, alignItems: 'baseline',
+                padding: '4px 0', borderBottom: '1px solid var(--border)',
+              }}>
+                <span style={{ color: 'var(--muted)', flexShrink: 0, fontSize: '0.68rem' }}>{entry.time}</span>
+                <span>{entry.message}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Instructions */}
       <div className="card-sm" style={{ color: 'var(--muted)', fontSize: '0.82rem', lineHeight: 1.6 }}>
-        <strong style={{ color: 'var(--text)' }}>Default admin password:</strong> <code style={{ color: 'var(--accent)' }}>candyland2024</code><br />
-        Change it by setting the <code>ADMIN_PASSWORD</code> environment variable before starting the server.
+        Set the password via the <code>ADMIN_PASSWORD</code> environment variable before starting the server.
       </div>
     </div>
   );

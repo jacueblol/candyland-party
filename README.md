@@ -24,6 +24,8 @@ npm run build
 
 This installs all dependencies and builds the React frontend. You only need to do this once.
 
+On first run, the server will automatically create a `.env` with a generated admin password and print it to the console. You can change it anytime by editing `.env`.
+
 ---
 
 ## Running the game
@@ -40,7 +42,7 @@ You'll see output like:
    Local:   http://localhost:3000
    Network: http://192.168.1.42:3000  ← scan this as a QR code!
 
-   Admin password: candyland2024
+   Admin password: hunter2  ← from your .env
 ```
 
 **The Network URL is what you share with players.** You can:
@@ -65,7 +67,7 @@ You'll see output like:
 
 ## Admin panel
 
-Go to the game URL and tap **Host / Admin Panel** at the bottom. Default password: `candyland2024`
+Go to the game URL and tap **Host / Admin Panel** at the bottom. Use the password you set via `ADMIN_PASSWORD`.
 
 From the admin panel you can:
 - Start the game (choose Physical or Online mode)
@@ -76,11 +78,9 @@ From the admin panel you can:
 - Reset the board between rounds
 - See the QR code and network URL
 
-### Change the admin password
+### Changing the admin password
 
-```bash
-ADMIN_PASSWORD=mypassword npm start
-```
+Edit `.env` and update `ADMIN_PASSWORD`, then restart the server. The server reads `.env` automatically on startup and will refuse to start if `ADMIN_PASSWORD` is missing.
 
 ---
 
@@ -101,7 +101,7 @@ You can eventually map the board positions to real rooms in your house by adjust
 **Players can't connect:**
 - Make sure your computer and the players' phones are on the same WiFi
 - Check that your firewall isn't blocking port 3000
-- Try: `ADMIN_PASSWORD=test PORT=3000 npm start`
+- Double-check your `.env` file has `PORT=3000` and a valid `ADMIN_PASSWORD`
 
 **"command not found: node":**
 - Install Node.js from https://nodejs.org

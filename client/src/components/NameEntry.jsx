@@ -2,10 +2,9 @@ import { useState } from 'react';
 
 export default function NameEntry({ onJoin, error, onAdmin }) {
   const [name, setName] = useState('');
-  const [mode, setMode] = useState('physical');
 
   function handleJoin() {
-    if (name.trim()) onJoin(name.trim(), mode);
+    if (name.trim()) onJoin(name.trim(), 'online');
   }
 
   return (
@@ -35,6 +34,9 @@ export default function NameEntry({ onJoin, error, onAdmin }) {
           />
         </div>
 
+        {/* MODE SELECTION — disabled until game format is decided.
+            To re-enable: uncomment this block, change useState('online') back to useState('physical'),
+            and restore the mode state + setMode calls above.
         <div className="gap-8">
           <div className="section-label">How are you playing?</div>
           <div className="mode-toggle">
@@ -58,6 +60,7 @@ export default function NameEntry({ onJoin, error, onAdmin }) {
             </button>
           </div>
         </div>
+        */}
 
         {error && (
           <div style={{

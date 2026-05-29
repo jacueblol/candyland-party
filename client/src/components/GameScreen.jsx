@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import Board from './Board.jsx';
 
 const COLOR_HEX = {
   red:    '#ff3d5a',
@@ -17,70 +18,6 @@ const COLOR_LABEL = {
   orange: 'ORANGE',
   green:  'GREEN',
 };
-
-// ── Mini Board ────────────────────────────────────────────────────────────────
-function MiniBoard({ board, players, myPlayer }) {
-  if (!board) return null;
-  const { totalSpaces, endPosition, specialLocations, licoricePositions, colors } = board;
-  const licoriceSet = new Set(licoricePositions);
-  const specialByPos = {};
-  specialLocations.forEach(s => (specialByPos[s.position] = s));
-
-  // Build spaces array
-  const spaces = [];
-  for (let i = 0; i <= endPosition; i++) {
-    let color = null;
-    if (i > 0 && i < endPosition) color = colors[(i - 1) % colors.length];
-    spaces.push({ index: i, color, licorice: licoriceSet.has(i), special: specialByPos[i] });
-  }
-
-  // Group players by position
-  const byPos = {};
-  players.forEach(p => {
-    if (!byPos[p.position]) byPos[p.position] = [];
-    byPos[p.position].push(p);
-  });
-
-  return (
-    <div>
-      <div className="section-label">Board</div>
-      <div className="board-track">
-        {spaces.map(s => {
-          const here = byPos[s.index] || [];
-          const isStart = s.index === 0;
-          const isEnd   = s.index === endPosition;
-          const bg = isStart ? 'rgba(255,255,255,0.2)'
-                  : isEnd   ? '#ffd60a'
-                  : s.color ? COLOR_HEX[s.color] + (s.special ? '' : '99')
-                  : '#333';
-          return (
-            <div
-              key={s.index}
-              className={`board-space ${s.licorice ? 'licorice' : ''} ${here.length ? 'has-players' : ''}`}
-              style={{ background: bg, border: s.special ? '2px solid white' : 'none' }}
-              title={s.special ? s.special.label : s.licorice ? 'Licorice!' : ''}
-            >
-              {here.length > 0 && (
-                <span className="space-token">
-                  {here.length === 1 ? here[0].avatar : `${here.length}`}
-                </span>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      {/* Legend */}
-      <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
-        {specialLocations.map(s => (
-          <div key={s.id} style={{ fontSize: '0.7rem', color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: 3 }}>
-            {s.emoji} <span>{s.label}</span>
-          </div>
-        ))}
-        <div style={{ fontSize: '0.7rem', color: 'var(--muted)' }}>⬛ = Licorice (skip)</div>
-      </div>
-    </div>
-  );
-}
 
 // ── Card Display ──────────────────────────────────────────────────────────────
 function CardReveal({ card, isPhysical }) {
@@ -226,8 +163,8 @@ export default function GameScreen({ gameState, myPlayer, onDraw }) {
         </div>
       )}
 
-      {/* Mini board */}
-      <MiniBoard board={board} players={players} myPlayer={myPlayer} />
+      {/* Board */}
+      <Board board={board} players={players} />
 
       {/* All players */}
       <div className="gap-12">
